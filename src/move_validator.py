@@ -24,10 +24,11 @@ class MoveValidator:
         self.K = K
         self.layers = layers
 
-    def in_bound(self, x, y, z)-> bool:     #make sure a piece is inside the board
-        return 0 <= x < self.n and 0 <= y < self.m and 0 <= z < self.K
+    def in_bound(self, x, y, z)-> bool:    #make sure a piece is inside the board
+        if 0 <= x < self.n and 0 <= y < self.m and 0 <= z < self.K:
+            return x, y, z
     
-    def decode_cell(self, cell: str) -> Tuple[str, str]:
+    def decode_cell(self, cell: str) -> Tuple[str, str]: #I create this function to make the decodin process easier
         inner = cell.strip()[1:-1]
         symbol, owner = inner.split(",")
         return symbol, owner
@@ -38,7 +39,7 @@ class MoveValidator:
     
     def is_empty(self, position: coord) -> bool:
         symbol, owner = self.decode_cell(self.get_cell(position))
-        return symbol == "."
+        return symbol == "."                #if a cell is empty it is represented by a "."
 
     def owner_of(self, position: coord):
         return self.decode_cell(self.get_cell(position))[1]
@@ -46,4 +47,15 @@ class MoveValidator:
     def symbol_at(self, position: coord):
         return self.decode_cell(self.get_cell(position))[0]
     
-    #to run the code marking_script.py --batch .src/ test...... (what tests to run)
+    def adjacent(self, currentPosition: coord, movedPosition: coord) -> bool:
+        (x1, y1, z1), (x2, y2, z2) = currentPosition, movedPosition
+        return max(abs(x1 - x2), abs(y1 - y2), abs(z1 - z2)) <= 1 # validating that a move is only 1 unit in any direction
+    
+    def validateMove(self, move_str: str, current_Player: int):
+        m = self.Move_RE(move_str)
+        if not m:
+            return False, "Move does not conform to expected patter", None
+        
+        if move_str == "q":
+            return True
+    #to run the code marking_script.py --batch x.src/ test...... (what tests to run)

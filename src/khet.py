@@ -11,27 +11,26 @@ def write_error(out_path: Path, message: str):               #helper function to
     out_path.write_text(message.rstrip("\n") + "\n", encoding="utf-8")        #utf-8 is used make sure your code can be interpreted by different systems
 
 
-def parse_config(file_path: Path, out_path: Path):
+def parse_config(file_path: Path, out_path: Path) -> bool:
                                   
     lines = file_path.read_text(encoding="utf-8").splitlines()
 
     if not lines:
         write_error(out_path, "Invalid dimensions format in the configuration file")
-        return False, None
+        return False
     
-    # raw_dim = [tok.strip() for tok in lines[0].split(',')]
-    # if len(raw_dim) != 3 or not all(tok.isdigit()) for tok in raw_dim:
-    #     write_error(out_path, "Invalid dimensions format in the configuration file")
-    #     return False, None
     
-    dimensions = lines[0].strip().split(',') #.strip()
+    dimensions = lines[0].strip().split(',') 
 
-    if not len(dimensions) != 3 or not dimensions.isdigit():
+    if len(dimensions) != 3:
+        write_error(out_path, "Invalid dimensions format in the configuration file")
+        return False
+    try:
+        n, m, K = map(int, dimensions)  #this assignment the numbers to the letters for reference later
+    except ValueError:
         write_error(out_path, "Invalid dimensions format in the configuration file")
         return False
     
-    n, m, K = map(int, dimensions)  #this assignment the numbers to the letters for reference later
-
     expectedLineCount = 2 + K * (1+m) + (K-1)    
     trueLineCount = len(lines)
 
@@ -39,18 +38,21 @@ def parse_config(file_path: Path, out_path: Path):
             write_error("Invalid dimensions format in the configuration file")
             return False 
         
-    elif lines[1].strip() != "":
+    elif lines[1].strip() != "" or len(lines) < 2:
             write_error("Expected an empty line after dimensions in the configuration file")
-            return
+            return False
 
     elif trueLineCount != expectedLineCount:
             write_error(f"Expected {expectedLineCount} lines according to given dimensions in the configuration file, got {trueLineCount}")
             return
+    
     error = validate_layers(lines, n, m, K)
     if error: 
-        write_error(error)
-        return False, None
-    return True, (n, m, K )
+        write_error(out_path, error)
+        return False
+    
+    return True
+
 
 def validate_pieces(block: str):
     pattern = r'^\([♚♔▲▼◀▶┐└┘┌△▽◁▷╃╄╅╆⬅➡⬆⬇⇦⇧⇨⇩\.],[ABN]\)$'
@@ -58,16 +60,17 @@ def validate_pieces(block: str):
 
 
 def validate_layers(lines, n, m, K):            
-    index_line = 2
+    index_line = 2     #start at 2 as the header is only in the third line
     layers = []
     sphinxes_total = 0
     pharaohs_total = 0
 
     for z in range(K):
-        header = lines[index_line].strip()
+
+        header = lines[index_line]
         if header != f"Layer {z}:":
-             return f"Invalid layer header format at line {index_line + 1}, expected 'layer {z}"
-        index_line += 1
+            return f"Invalid layer header format and/or layer index at line {index_line + 1}, expected 'layer {z}' "
+        index_line += m
 
         layer_row = []
         for y in range(m):
@@ -119,19 +122,19 @@ def validate_layers(lines, n, m, K):
     if pharaohs_total != 2:
         return f"Expected 2 pharaohs on top layer, found{pharaohs_total}"
     
-def validate_move():
-    move_RE = re.compile(r'^\((\d{1,2},\d{1,2},\d{1,2}\)(C|A|M\(\d{1,2},\d{1,2},\d{1,2}\))F?)|q$')      #this establishes the move checker using regular expression formatting
-    # with out_path.open(mode='a', encoding='utf-8') as out_file:
-    #     out_file.write("\n")
-    #     out_file.write(input("Player 1 move: "))
-    #     answer = input().split()
-    m = move_RE.fullmatch           #created the variable so that future use is easy to read
-    if not m:
-        return None #group frunction to is used to retrieve match in the string
+# def validate_move():
+#     move_RE = re.compile(r'^\((\d{1,2},\d{1,2},\d{1,2}\)(C|A|M\(\d{1,2},\d{1,2},\d{1,2}\))F?)|q$')      #this establishes the move checker using regular expression formatting
+#     # with out_path.open(mode='a', encoding='utf-8') as out_file:
+#     #     out_file.write("\n")
+#     #     out_file.write(input("Player 1 move: "))
+#     #     answer = input().split()
+#     m = move_RE.fullmatch           #created the variable so that future use is easy to read
+#     if not m:
+#         return None #group frunction to is used to retrieve match in the string
    
-    sx, sy, sz = int(m.group("sx")), int(m.group("sy")), int(m.group("sz"))
-    op_text = m.group('op')
-    fire = m.group("")
+#     sx, sy, sz = int(m.group("sx")), int(m.group("sy")), int(m.group("sz"))
+#     op_text = m.group('op')
+#     fire = m.group("")
 
 def write_board_state(out_path: Path, file_path: Path):
     lines = file_path.read_text(encoding="utf-8").splitlines()
@@ -181,20 +184,23 @@ def main():
     with open(out_path, 'w', encoding='utf-8') as f:
         pass
 
-    error = parse_config(file_path, out_path)
+    # error = parse_config(file_path, out_path)
     
     config_valid = parse_config(file_path, out_path)
 
-    write_board_state(out_path, file_path)
+    # write_board_state(out_path, file_path)
 
     if config_valid and file_path.exists():
         write_board_state(out_path, file_path)
 
         with out_path.open(mode="a", encoding='utf-8') as out_file:
-            out_path.write_text("\n")
-            input("Player 1 move: ")
-            if input == 'q':
+            out_file.write_text("\n Player 1 move")
+
+        ans = input("Player 1 move: ").strip().lower()
+        if ans == 'q':
+            with out_path.open(mode="a", encoding='utf-8') as out_file:
                 out_path.write_text("The game ended via quit\n")
+            return
     # endgame(out_path, out_file)
            
 
