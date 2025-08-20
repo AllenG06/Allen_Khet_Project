@@ -18,6 +18,20 @@ class MoveValidator:
     SPHINX = {"▲", "▼", "◀", "▶"}
     PHARAOHS = {"♚", "♔"}
 
+    Mirror_based = PYRAMIDS | VERTICAL_DOWN | VERTICAL_UP | SCARABS
+
+    ClockWise = {'▲':'▶','▶':'▼','▼':'◀','◀':'▲',          # sphinx
+    '△':'▷','▷':'▽','▽':'◁','◁':'△',          # anubis
+    '┌':'┐','┐':'┘','┘':'└','└':'┌',          # pyramids
+    '╃':'╄','╄':'╆','╆':'╅','╅':'╃',          # scarabs
+    '⬆':'➡','➡':'⬇','⬇':'⬅','⬅':'⬆',        # vertical up mirrors
+    '⇧':'⇨','⇨':'⇩','⇩':'⇦','⇦':'⇧',        # vertical down mirrors
+    '♚':'♚','♔':'♔','.' :'.'
+        
+    }
+    
+    AntiCW = {a:b for b,a in ClockWise.items()}
+
     def __init__(self, n: int, m: int, K: int, layers):
         self.n = n
         self.m = m
@@ -47,15 +61,63 @@ class MoveValidator:
     def symbol_at(self, position: coord):
         return self.decode_cell(self.get_cell(position))[0]
     
-    def adjacent(self, currentPosition: coord, movedPosition: coord) -> bool:
-        (x1, y1, z1), (x2, y2, z2) = currentPosition, movedPosition
+    def adjacent(self, currentPosition: coord, FuturePosition: coord) -> bool:
+        (x1, y1, z1), (x2, y2, z2) = currentPosition, FuturePosition
         return max(abs(x1 - x2), abs(y1 - y2), abs(z1 - z2)) <= 1 # validating that a move is only 1 unit in any direction
     
     def validateMove(self, move_str: str, current_Player: int):
         m = self.Move_RE(move_str)
         if not m:
-            return False, "Move does not conform to expected patter", None
+            return  "Move does not conform to expected patter"
         
         if move_str == "q":
             return True
+        
+        sx, sy, sz = int(m.group("sx"), m.group("sy"), m.group("sz"))  #s is used as to denote the Starting position
+        F = m.group("F")  #letter F represents the move of firing the lazer
+        C = m
+        CurrentPosition = (sx,sy, sz)
+
+        if not self.in_bound(*CurrentPosition):
+            return False, f"The move {move_str} source is out of bounds", None
+        
+        if self.is_empty(CurrentPosition):
+            return False, f"The cell ({sx},{sy},{sz} is empty)"
+        
+        owner = self.owner_of(CurrentPosition)
+        expected_owner = "A" if current_Player == 1 else "B"
+
+        if owner != expected_owner:
+            return False, f"Player {current_Player} does not control piece ({sx},{sy},{sz})"
+        
+        symbol = self.symbol_at(CurrentPosition)
+
+        rotation = m.group("Rotation")
+        if rotation in ("C", "A"):
+            return True, None
+        
+        dx, dy, dz = int(m.group("dx"), m.group("dy"), m.group("dz")) #Creating the destination position(d) and all errors that must be triggered if an incorrect move is made
+        FuturePosition = (dx, dy, dz)
+
+        if not self.in_bound(*FuturePosition):
+            return False, f"The move {move_str} destination is out of bounds"
+
+        if symbol in self.PHARAOHS and dz<sz: ##inequality checks that the pharaoh cannot move to a lower layer
+            return False, "Pharaoh cannot be moved to a lower layer"
+        
+
+        if self.adjacent(FuturePosition, FuturePosition):
+            return False, f"Piece ({sx},{sy},{sz}) cannot be moved to ({dx},{dy},{dz}), not adjacent", None
+        if self.is_empty(FuturePosition) or CurrentPosition == FuturePosition:
+            return True
+        
+        FuturePosition_symbol = self.symbol_at(FuturePosition)
+        if symbol in self.SCARABS:
+            if (FuturePosition in self.Mirror_based) or (FuturePosition in self.ANNUBIS):
+                return True
+            return False, f"Piece at ({sx},{sy},{sz}) cannot be moved to ({dx},{dy},{dz}), invalid scarab swap"
+
+        return False, f"Piece at ({sx},{sy},{sz}) cannot be moved to ({dx},{dy},{dz}), destination is already occupied
+
+
     #to run the code marking_script.py --batch x.src/ test...... (what tests to run)
