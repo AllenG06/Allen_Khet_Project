@@ -2,18 +2,18 @@
 import argparse
 from pathlib import Path
 import re
+from move_validator import MoveValidator
 
+out_path = Path("out/output.out")       #create a path to the out folder creating an output file where all error messages will be printed to
 
-out_path = Path("out/output.out")       #create a path to the output file where all error messages will be printed to
-
-def write_error(out_path: Path, message: str):               #helper function to write all errors into out_path file
+def write_error(out_path: Path, message: str):               #helper function allowing me to write all errors into out_path file
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(message.rstrip("\n") + "\n", encoding="utf-8")        #utf-8 is used make sure your code can be interpreted by different systems
 
 
-def parse_config(file_path: Path, out_path: Path) -> bool:
+def parse_config(file_path: Path, out_path: Path) -> bool:              #main functon for all configuration errors
                                   
-    lines = file_path.read_text(encoding="utf-8").splitlines()
+    lines = file_path.read_text(encoding="utf-8").splitlines()              #before any tests are done splitline() function allows me to 
 
     if not lines or not re.fullmatch(r"\s*\d+\s*,\s*\d+\s*,\s*\d+\s*", lines[0]):
         write_error(out_path, "Invalid dimensions format in the configuration file")
@@ -26,20 +26,20 @@ def parse_config(file_path: Path, out_path: Path) -> bool:
         write_error(out_path, "Invalid dimensions format in the configuration file")
         return False
     try:
-        n, m, K = map(int, dimensions)  #this assignment the numbers to the letters for reference later
+        n, m, K = map(int, dimensions)  #this assigns the dimension numbers to the letters 
     except ValueError:
         write_error(out_path, "Invalid dimensions format in the configuration file")
         return False
     
     if not (3 <= n <= 30) or not(3 <= m <= 30) or not (1 <= K <= 8):
-            write_error(out_path, "Invalid dimensions format in the configuration file")
+            write_error(out_path, f"Invalid dimensions format in the configuration file")
             return False 
         
-    elif lines[1].strip() != "" :
+    if lines[1].strip() != "" :
             write_error(out_path, "Expected an empty line after dimensions in the configuration file")
             return False
-    elif len(lines) < 2:
-        write_error(out_path, "Invalid dimensions format in the configuration file")
+    if len(lines) < 2:
+        write_error(out_path, "Invalid dimensions format in the configuration file")        #this error makes sure that there is a board and not just the dimensions
 
     expectedLineCount = 2 + K * (1+m) + (K-1)    
     trueLineCount = len(lines)
@@ -63,11 +63,10 @@ def validate_pieces(block: str):
 
 def validate_layers(lines, n, m, K):            
     index_line = 2    #start at 2 as the header is only in the third line
-    layers = []
     sphinxes_A = 0
     sphinxes_B = 0
     pharaohs_A = 0
-    sphinxes_B = 0
+    pharaohs_B = 0
 
     for z in range(K):
         if index_line >=  len(lines):
@@ -75,57 +74,53 @@ def validate_layers(lines, n, m, K):
         header = lines[index_line]
         if header != f"Layer {z}:":
             return (f"Invalid layer header format and/or layer index at line {index_line  + 1}, expected 'Layer {z}:'")
-        index_line += m
+        index_line += 1
 
         
         for y in range(m):
             if index_line >= len(lines):
-                return f"invalid row format at layer {z}, row {y}"
+                return lines[index_line], f"Invalid row format at layer {z}, row {y}"
             row_line = lines[index_line].strip()
             cells = row_line.split(' ')         
 
-            if len(cells) != n:             #This is to check that the row has exactly n columns
-                return (f"Invalid row format at layer {z}, row {y}")
-            
-        
-        for cell in cells:
-            if not validate_pieces(cell):
+            if len(cells) != n :             #This is to check that the row has exactly n columns
                 return f"Invalid row format at layer {z}, row {y}"
-            
-            
-
-            
-            owner = cell[3] if len(cell) >= 5 else 'N'
-            piece = cell[1] if len(cell) >= 2 else '.'
-            if  piece in ("△", "▽", "◁", "▷")  or ("▶", "◀", "▲", "▼"):
-                if z != 0:
-                    return (f"Invalid sphinxes: sphinx found on layer {z}, and only allowed on layer 0")
-                if owner == "A":
-                    sphinxes_A += 1
-                if owner == "B":
-                    sphinxes_B += 1
-                
-            elif "♚" in cell or "♔" in cell:
-                if z != K - 1:
-                    return (f"Invaild Pharaoh: Pharoah found on layer {z}, only allowed on layer {K - 1}")
-                if owner == "A":
-                    pharaohs_A += 1
-                elif owner == "B":
-                    pharaohs_B += 1
-                
         
-        index_line += 1
+            for cell in cells:
+                if not validate_pieces(cell):
+                    return f"Invalid row format at layer {z}, row {y}"
+                
+                owner = cell[3] if len(cell) >= 4 else 'N'
+                piece = cell[1] if len(cell) >= 2 else '.'
+                if  piece in ("▶", "◀", "▲", "▼"):
+                    if z != 0:
+                        return (f"Invalid sphinxes: sphinx found on layer {z}, and only allowed on layer 0")
+                    if owner == "A":
+                        sphinxes_A += 1
+                    if owner == "B":
+                        sphinxes_B += 1
+                    
+                elif piece in ("♚", "♔"):
+                    if z != K - 1:
+                        return (f"Invalid pharaohs: pharaoh found on layer {z}, only allowed on layer {K - 1}")
+                    if owner == "A":
+                        pharaohs_A += 1
+                    elif owner == "B":
+                        pharaohs_B += 1
+                    
+        
+            index_line += 1                                                 
 
-        if sphinxes_A > 1 or sphinxes_B > 1:
+        if sphinxes_A != 1 or sphinxes_B != 1:
             return(f"Invalid sphinxes: expected exactly 1 sphinx per player")
-        if pharaohs_A > 1 or pharaohs_B > 1:
-            return ("Invalid pharoah: expected exactly 1 pharoah per player")
+        if pharaohs_A != 1 or pharaohs_B != 1:
+            return ("Invalid pharaohs: expected exactly 1 pharaoh per player")
         
         return None
       
     
     if z < K - 1:
-        if lines[index_line].strip != "" or index_line >=len(lines):   #this is the check for the open line
+        if lines[1].strip != "" or index_line >=len(lines):   #this is the check for the open line
             return f"Expected blank line after layer {z}"
         index_line += 1
 
@@ -154,17 +149,17 @@ def write_board_state(out_path: Path, file_path: Path):
             out_file.write("\n")
             line_index += 1
 
+def Validate_move(encoded_move: str, current_Player: str, n, m, K):
+    MV = MoveValidator(n, m, K)
+    return MV.validateMove(encoded_move.strip(), current_Player)
+
 def endgame(out_path):
-    try:
-        with out_path.open(mode='a', encoding='utf-8') as out_file:
-            out_file.write("\n")
-            out_file.write("Player 1 move: \n")
-        s = input().strip()
-        if s == "q":
-            with out_path.open(mode='a', encoding='utf-8') as out_file:
-                out_file.write("The game ended via quit\n")
-    except EOFError:
-        pass
+    ans = input("Player 1 move:").strip().lower()
+    if ans == 'q':
+        with out_path.open(mode="a", encoding='utf-8') as out_file:
+            out_file.write(f"Player 1 performed the move {ans}\nThe game ended via quit\n")
+
+            return
 
 def main():
     parser = argparse.ArgumentParser(description="Check configuration file.")
@@ -191,13 +186,7 @@ def main():
         with out_path.open(mode="a", encoding='utf-8') as out_file:
             out_file.write("\nPlayer 1 move:\n")
 
-        ans = input("Player 1 move:").strip().lower()
-        if ans == 'q':
-            with out_path.open(mode="a", encoding='utf-8') as out_file:
-                out_file.write(f"Player 1 performed the move {ans}\nThe game ended via quit\n")
-
-                return
-    # endgame(out_path)
+        endgame(out_path)
            
 
 if __name__ == "__main__":
