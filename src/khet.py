@@ -23,9 +23,22 @@ def write_error(out_path: Path, message: str):
 
 # main functon for all configuration errors
 def parse_config(file_path: Path, out_path: Path) -> bool:
+    """_summary_
+
+    Args:
+        file_path (Path): _description_
+        out_path (Path): _description_
+
+    Returns:
+        bool: _description_
+    """
 
     # before any tests are done splitline() function allows me to
-    lines = file_path.read_text(encoding="utf-8").splitlines()
+    try:
+        lines = file_path.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        write_error(out_path, f"config file {file_path} not found")
+        return False
 
     if not lines or not re.fullmatch(r"\s*\d+\s*,\s*\d+\s*,\s*\d+\s*", lines[0]):
         write_error(
@@ -66,7 +79,7 @@ def parse_config(file_path: Path, out_path: Path) -> bool:
     if trueLineCount != expectedLineCount:
         write_error(
             out_path, f"Expected {expectedLineCount} lines according to given dimensions in the configuration file, got {trueLineCount}")
-        return
+        return False
 
     error = validate_layers(lines, n, m, K)
     if error:
@@ -78,10 +91,10 @@ def parse_config(file_path: Path, out_path: Path) -> bool:
 
 def validate_pieces(block: str):
     pattern = r'^\([♚♔▲▼◀▶┐└┘┌△▽◁▷╃╄╅╆⬅➡⬆⬇⇦⇧⇨⇩\.],[.ABN]\)$'
-    return bool(re.match(pattern, block))
+    return bool(re.fullmatch(pattern, block))
 
 
-def validate_layers(lines, n, m, K):
+def validate_layers(lines, n, m, K) -> str:
     index_line = 2    # start at 2 as the header is only in the third line
     sphinxes_A = 0
     sphinxes_B = 0
@@ -99,6 +112,7 @@ def validate_layers(lines, n, m, K):
         for y in range(m):
             if index_line >= len(lines):
                 return lines[index_line], f"Invalid row format at layer {z}, row {y}"
+
             row_line = lines[index_line].strip()
             cells = row_line.split(' ')
 
@@ -109,8 +123,8 @@ def validate_layers(lines, n, m, K):
                 if not validate_pieces(cell):
                     return f"Invalid row format at layer {z}, row {y}"
 
-                owner = cell[3] if len(cell) >= 4 else 'N'
-                piece = cell[1] if len(cell) >= 2 else '.'
+                owner = cell[3]  # if len(cell) >= 4 else 'N'
+                piece = cell[1]  # if len(cell) >= 2 else '.'
                 if piece in ("▶", "◀", "▲", "▼"):
                     if z != 0:
                         return (f"Invalid sphinxes: sphinx found on layer {z}, and only allowed on layer 0")
@@ -129,18 +143,24 @@ def validate_layers(lines, n, m, K):
 
             index_line += 1
 
-        if sphinxes_A != 1 or sphinxes_B != 1:
-            return (f"Invalid sphinxes: expected exactly 1 sphinx per player")
-        if pharaohs_A != 1 or pharaohs_B != 1:
-            return ("Invalid pharaohs: expected exactly 1 pharaoh per player")
+        if z < K - 1:
+            # this is the check for the open line
+            if lines[1].strip() != "" or index_line >= len(lines):
+                return f"Expected blank line after layer {z}"
+            index_line += 1
 
-        return None
+    if sphinxes_A != 1 or sphinxes_B != 1:
+        return (f"Invalid sphinxes: expected exactly 1 sphinx per player")
+    if pharaohs_A != 1 or pharaohs_B != 1:
+        return ("Invalid pharaohs: expected exactly 1 pharaoh per player")
 
-    if z < K - 1:
-        # this is the check for the open line
-        if lines[1].strip != "" or index_line >= len(lines):
-            return f"Expected blank line after layer {z}"
-        index_line += 1
+    return None
+
+    # if z < K - 1:
+    #     # this is the check for the open line
+    #     if lines[1].strip() != "" or index_line >= len(lines):
+    #         return f"Expected blank line after layer {z}"
+    #     index_line += 1
 
 
 def write_board_state(out_path: Path, file_path: Path):
@@ -149,30 +169,30 @@ def write_board_state(out_path: Path, file_path: Path):
     #         f.write(f"Layer {z}:\n")
     #         for row in board:
     #             f.write(" ".join(row) + "\n")
-    file_path = Path(file_path)
+    # file_path = Path(file_path)
     lines = file_path.read_text(encoding="utf-8").splitlines()
-    raw_dims = [tok.strip() for tok in lines[0].split(', ')]
-    if len(raw_dims) != 3:
-        return False
-    try:
-        n, m, K, = map(int, raw_dims)
-    except ValueError:
-        return False
+    n, m, K = [int(tok.strip()) for tok in lines[0].split(', ')]
+    # if len(raw_dims) != 3:
+    #     return False
+    # try:
+    #     n, m, K, = map(int, raw_dims)
+    # except ValueError:
+    #     return False
 
     line_index = 2
 
     with out_path.open(mode="w", encoding="utf-8") as out_file:
         for layer in range(K):
             out_file.write(f"Layer {layer}:\n")
-            line_index += 1
+            line_index += 1  # this skips layer header
 
-        for _ in range(m):
-            out_file.write(lines[line_index] + "\n")
-            line_index += 1
+            for _ in range(m):
+                out_file.write(lines[line_index] + "\n")
+                line_index += 1
 
-        if layer < K - 1:
-            out_file.write("\n")
-            line_index += 1
+            if layer < K - 1:
+                out_file.write("\n")
+                line_index += 1  # this skips the blank line
 
 
 def append_board_state(out_path: Path, layers, K):
@@ -195,7 +215,7 @@ def apply_move(move_str: str, current_player: int):
     layers = [[[cell for cell in row]for row in layer] for layer in layers]
     mv = MoveValidator.Move_RE.match(move_str)
     if mv or mv.group("quit"):
-        return
+        return layers
 
     sx, sy, sz = int(mv.group("sx"), mv.group("sy"), mv.group("sz"))
 
@@ -207,22 +227,22 @@ def apply_move(move_str: str, current_player: int):
             new_symbol = MoveValidator.ClockWise[symbol]
         else:
             new_symbol = MoveValidator.AntiCW[symbol]
-            layers[sz][sy][sx] = f"({new_symbol},{owner})"
+        layers[sz][sy][sx] = f"({new_symbol},{owner})"
     else:
-        '# apply movement from one piece to another position'
-        dx, dy, dz = int(mv.group("dx"), mv.group("dy"), mv.group("dz"))
+        # apply movement from one piece to another position
+        Fx, Fy, Fz = int(mv.group("Fx"), mv.group("Fy"), mv.group("Fz"))
 
         source_cell = layers[sz][sy][sx]
-        future_cell = layers[dz][dy][dx]
+        future_cell = layers[Fz][Fy][Fx]
 
         symbol, owner = MoveValidator.decode_cell(source_cell)
 
         if symbol in MoveValidator.SCARABS and future_cell != "(.,N)":
-            layers[sz][sy][sx]
-            layers[dz][dy][dx]
+            layers[sz][sy][sx] = future_cell
+            layers[Fz][Fy][Fx] = source_cell
         else:
             layers[sz][sy][sx] = "(.,N)"
-            layers[dz][dy][dx] = source_cell
+            layers[Fz][Fy][Fx] = source_cell
 
 #  def Validate_move(encoded_move: str, current_Player: str, n, m, K):
 #      MV = MoveValidator(n, m, K)
@@ -248,14 +268,28 @@ def run_game(file_path: Path):
 
     out_path = Path(f"out/{file_path.name.replace('.txt', '.out')}")
     with open(out_path, 'w', encoding='utf-8') as f:
-        pass
+        pass  # passing clears the output file
 
     config_valid = parse_config(file_path, out_path)
     if not config_valid:
         return
 
-    if config_valid and file_path.exists():
-        write_board_state(out_path, file_path)
+    lines = file_path.read_text(encoding="utf-8").splitlines()
+    n, m, K = [int(tok.strip()) for tok in lines[0].split(', ')]
+    layers = []
+    index_line = 2
+
+    for _ in range(K):
+        index_line += 1
+        layer = []
+        for _ in range(m):
+            row = lines[index_line].split()
+            layer.append(row)
+            index_line += 1
+            if _ < K - 1:
+                index_line += 1
+
+    write_board_state(out_path, file_path)
 
     current_player = 1
     while True:
@@ -272,8 +306,6 @@ def run_game(file_path: Path):
                     f"Player {current_player} performed the move {move}\n")
                 out_file.write("The game ended via quit\n")
             break
-        lines = file_path.read_text(encoding='utf-8').splitlines()
-        n, m, K = map(int, [t.strip() for t in lines[0].split(',')])
 
         validator = MoveValidator(n, m, K, layer)
         valid, error = validator.validateMove(move, current_player)
@@ -283,11 +315,15 @@ def run_game(file_path: Path):
                 out_file.write(f"{error}\n")
             continue
 
-        apply_move(move, current_player)
+        layers = apply_move(move, current_player, layers)
+
+        # apply_move(move, current_player)
         with out_path.open(mode="a", encoding='utf-8') as out_file:
             out_file.write(
                 f"\nPlayer {current_player} performed the move {move}\n")
-        append_board_state(out_path)
+        append_board_state(out_path, layers, K)
+
+    current_player = 2 if current_player == 1 else 1
 
 
 def main():
