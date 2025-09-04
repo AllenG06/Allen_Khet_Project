@@ -2,29 +2,33 @@ import re
 from typing import Optional, Tuple, Dict, Any, List
 import argparse
 from pathlib import Path
+import piecelib
 
 coord = Tuple[int, int, int]
 '#This makes the coodinates un changable '
 
 
 class MoveValidator:
-    Move_RE = re.compile(
-        r'^\((?P<sx>\d{1,2}),(?P<sy>\d{1,2}),(?P<sz>\d{1,2})\)(?P<rotation>C|A|M\((?P<Fx>\d{1,2}),(?P<Fy>\d{1,2}),(?P<Fz>\d{1,2})\))(?P<Fire>F)|q$')
+    Move_RE = re.compile(r'^\('
+                         r'(?P<sx>\d{1,2}),(?P<sy>\d{1,2}),(?P<sz>\d{1,2})\)'
+                         r'(?:(?P<rotation>C|A)|(?P<M>M\('
+                         r'(?P<Fx>\d{1,2}),(?P<Fy>\d{1,2}),(?P<Fz>\d{1,2})\)))?'
+                         r'(?P<fire>F)?$|^q$'
+                         )
+# spaced the regular expression in this way to make sure pep8 line checker >80
     # (from project specs) this establishes the move checker using regular expression
     # formatting however i edited the expression with my own variables'
-    m = Move_RE.fullmatch
-    '#created the variable so that future use is easy to read'
+    m = Move_RE.match
     # if not m:
-    #     return None #group frunction to is used to retrieve match in the string
-
+    #     raise ValueError(f"invalid format2223")
     # I set the symbol names in caps so that they cannot be changed later by accident
     SCARABS = {"╃", "╄", "╅", "╆"}
+    PHARAOHS = {"♚", "♔"}
     PYRAMIDS = {"┌", "┐", "└", "┘"}
+    SPHINX = {"▲", "▼", "◀", "▶"}
     VERTICAL_UP = {"⬅", "➡", "⬆", "⬇"}
     VERTICAL_DOWN = {"⇦", "⇧", "⇨", "⇩"}
     ANNUBIS = {"△", "▽", "◁", "▷"}
-    SPHINX = {"▲", "▼", "◀", "▶"}
-    PHARAOHS = {"♚", "♔"}
 
     # create a list of possible pieces that can deflect lazer beams
     Mirror_based = PYRAMIDS | VERTICAL_DOWN | VERTICAL_UP | SCARABS
@@ -35,7 +39,7 @@ class MoveValidator:
                  '╃': '╄', '╄': '╆', '╆': '╅', '╅': '╃',          # scarabs
                  '⬆': '➡', '➡': '⬇', '⬇': '⬅', '⬅': '⬆',        # vertical up mirrors
                  '⇧': '⇨', '⇨': '⇩', '⇩': '⇦', '⇦': '⇧',        # vertical down mirrors
-                 '♚': '♚', '♔': '♔', '.': '.'
+                 '♚': '♚', '♔': '♔', '.': '.'  # pharoah and none
 
                  }
 
@@ -47,48 +51,51 @@ class MoveValidator:
         self.m = m
         self.K = K
         self.layers = layers
+        # print(f"MoveValidator initialized with dimensions n={n}, m={m}, K={K}")
 
     def decode_cell(self, cell: str):
-        inner = cell.strip()[1:-1]
-        symbol, owner = inner.split(",")
+        # print(cell)
+        inner = cell[1:-1]
         # decripts cell properly separating symbol and owner with the ', '
+        parts = inner.split(",")
+        symbol, owner = parts[0], parts[1]
         return symbol, owner
 
     def in_bound(self, x, y, z) -> bool:
+        # print(f"in bound called with {(x, y, z)}")
         # make sure a piece is inside the board
-        if 0 <= x < self.n and 0 <= y < self.m and 0 <= z < self.K:
-            # The 0 <= makes sure that there is atleast one
-            return x, y, z
+        return 0 <= x < self.n and 0 <= y < self.m and 0 <= z < self.K
+
+    def owner_of(self, x, y, z):
+        _, owner = self.decode_cell(self.get_cell(x, y, z))
+        return owner
+    # Validates if a cell is owned by player 1(A), player 2 (B) or neither (N)
 
     def get_cell(self, x, y, z) -> str:
-        # print(self.layers[z][y][x])
+        # print(layers[z][y][x])
         # we map this from z to x as it is the natural order from outer to inner layer
         return self.layers[z][y][x]
-    # conversions between number systems making sure to get the accurate position
 
     def is_empty(self, x, y, z) -> bool:
         symbol, _ = self.decode_cell(self.get_cell(x, y, z))
         return symbol == "."
     # if a cell is empty it is represented by a "."
 
-    def owner_of(self, x, y, z):
-        _, owner = self.decode_cell(self.get_cell(x, y, z))[1]
-        return owner
-    # Validates if a cell is owned by player 1(A), player 2 (B) or neither (N)
-
     def symbol_at(self, x, y, z):
         # registers what the symbol is, for later use in seeing if the piece can move or not
-        symbol, _ = self.decode_cell(self.get_cell(x, y, z))[0]
+        symbol, _ = self.decode_cell(self.get_cell(x, y, z))
         return symbol
 
     def adjacent(self, currentPosition: coord, FuturePosition: coord) -> bool:
         (x1, y1, z1), (x2, y2, z2) = currentPosition, FuturePosition
-        return max(abs(x1 - x2), abs(y1 - y2), abs(z1 - z2)) == 1
-    # validating that a move is only 1 unit in any direction
+        # Allow diagonal moves (Manhattan distance = 1 or 2 for certain pieces)
+        distance = abs(x1 - x2) + abs(y1 - y2) + abs(z1 - z2)
+        return distance == 1 or distance == 2
+    # checking that a move is only 1 unit in any direction
 
     def validateMove(self, move_str: str, current_player: int):
-        # regular expression with all possible moves thus if not there it is illegl
-        m = self.Move_RE.match(move_str)
+        # regular expression with all possible moves thus if not there, it is illegl
+        m = self.Move_RE.fullmatch(move_str)
         if not m:
             return False,  "Move does not conform to expected pattern"
 
@@ -96,23 +103,22 @@ class MoveValidator:
             # True represent that this move is legal (quits the game)
             return True, None
 
-        sx, sy, sz = int(m.group("sx"), m.group("sy"), m.group("sz"))
+        sx = int(m.group("sx"))
+        sy = int(m.group("sy"))
+        sz = int(m.group("sz"))
         CurrentPosition = (sx, sy, sz)
 
         if not self.in_bound(*CurrentPosition):
-            return False, f"The move {move_str} source is out of bounds", None
+            return False, f"The move {move_str} source is out of bounds"
 
-        if self.is_empty(CurrentPosition):
-            return False, f"The cell ({sx},{sy},{sz} is empty)"
+        if self.is_empty(*CurrentPosition):
+            return False, f"The cell ({sx},{sy},{sz}) is empty"
 
-        owner = self.owner_of(CurrentPosition)
-        '#Makes sure that the owner selects one of their own pieces'
-        expected_owner = "A"
-        if current_player == 1:
-            owner = "A"
-        elif current_player == 2:
-            owner = "B"
-        elif owner != expected_owner:
+        owner = self.owner_of(*CurrentPosition)
+        # Makes sure that the owner selects one of their own pieces
+        expected_owner = "A" if current_player == 1 else "B"
+
+        if owner != expected_owner:
             return False, f"Player {current_player} does not control piece ({sx},{sy},{sz})"
 
         symbol = self.symbol_at(*CurrentPosition)
@@ -125,7 +131,9 @@ class MoveValidator:
             return True, None
 
         # Creating the destination position(d) and all errors that must be triggered if an incorrect move is made
-        Fx, Fy, Fz = int(m.group("Fx"), m.group("Fy"), m.group("Fz"))
+        Fx = int(m.group("Fx"))
+        Fy = int(m.group("Fy"))
+        Fz = int(m.group("Fz"))
         FuturePosition = (Fx, Fy, Fz)
 
         if not self.in_bound(*FuturePosition):
@@ -134,16 +142,115 @@ class MoveValidator:
         if symbol in self.PHARAOHS and Fz < sz:  # inequality checks that the pharaoh cannot move to a lower layer
             return False, "Pharaoh cannot be moved to a lower layer"
 
-        if self.adjacent(FuturePosition, FuturePosition):
+        if not self.adjacent(CurrentPosition, FuturePosition):
             return False, f"Piece at ({sx},{sy},{sz}) cannot be moved to ({Fx},{Fy},{Fz}), not adjacent"
-        if self.is_empty(FuturePosition) or CurrentPosition == FuturePosition:
+        if self.is_empty(*FuturePosition) or CurrentPosition == FuturePosition:
             return True, None
 
-        FuturePosition_symbol = self.symbol_at(FuturePosition)
+        FuturePosition_symbol = self.symbol_at(*FuturePosition)
         if symbol in self.SCARABS:
             if (FuturePosition_symbol in self.Mirror_based) or (FuturePosition in self.ANNUBIS):
                 return True, None
             return False, f"Piece at ({sx},{sy},{sz}) cannot be moved to ({Fx},{Fy},{Fz}), invalid scarab swap"
 
-        return False, f"Piece at ({sx},{sy},{sz}) cannot be moved to ({Fx},{Fy},{Fz}), destination is alreaFy occupied"
+        return False, f"Piece at ({sx},{sy},{sz}) cannot be moved to ({Fx},{Fy},{Fz}), destination is already occupied"
     # to run the code marking_script.py --batch x.src/ test...... (what tests to run)
+
+    # function increments beam to move in the direction based on NEWS
+    def movingbeam(self, x, y, z, direction):
+        if direction == "N":
+            return x, y - 1, z
+        elif direction == "S":
+            return x, y + 1, z
+        elif direction == "E":
+            return x + 1, y, z
+        elif direction == "W":
+            return x - 1, y, z
+        elif direction == "UP":
+            return x, y, z + 1
+        elif direction == "DOWN":
+            return x, y, z - 1
+        else:
+            raise ValueError(f"Invalid Direction {direction}")
+
+    # i index over each layer and row to find the spinx to know where the laser is emitted from
+    def spinxPosition(self, layers, current_player):
+        expected_owner = "A" if current_player == 1 else "B"
+        for z, layer in enumerate(layers):
+            for y, row in enumerate(layer):
+                for x, cell in enumerate(row):
+                    symbol, owner = self.decode_cell(cell)
+                    if symbol in self.SPHINX and owner == expected_owner:
+                        return x, y, z, symbol
+
+    def fire_laser(self, layers, current_player):
+        x, y, z, sphinx_symbol = self.spinxPosition(layers, current_player)
+
+        sphinx_direction = {  # based on the orientation of the sphinx it signals which way lazer should fire
+            "▲": "N",
+            "▶": "E",
+            "▼": "S",
+            "◀": "W",
+        }
+        direction = sphinx_direction[sphinx_symbol]
+        shift = 0
+        x, y, z = self.movingbeam(x, y, z, direction)
+
+        destroyed_positions = []
+        winner = None
+        # print(
+        #     f"starting lser loop at postion {(x,y,z)} with in_bound={self.in_bound(x,y,z)}")
+
+        # first check, stopping lazer fire once it travels out of bound of board
+        while self.in_bound(x, y, z):
+            # print("not running this inside bound")
+            cell = layers[z][y][x]
+            symbol, owner = self.decode_cell(cell)
+
+            incoming_direction = piecelib.OPPOSITE[direction]
+            rule = piecelib.LAZER_CHECKS.get((symbol, incoming_direction))
+            if rule is None:
+                # print(f"no rule or {(symbol, incoming_direction)}")
+                break
+
+            # print(
+            #     f"laser at {(x,y,z)} hits {symbol} from {incoming_direction} with rule {rule}")
+
+            if rule["result"] == "pass":
+                x, y, z = self.movingbeam(x, y, z, direction)
+                shift += 1  # this increments the board by one hence moving to the next cell
+                continue
+
+            # piece nullifies lazer eg anubis from front, doesnt get destroyed
+            elif rule["result"] == "block":
+                # print(f"lazer blocked")
+                break
+
+            # mirror pieces reflect lazer in direction based on orientation
+            elif rule["result"] == "reflect":
+                direction = rule["directionOut"]
+                # print(f'lazer reflects to {direction}')
+                x, y, z = self.movingbeam(x, y, z, direction)
+                shift += 1
+                continue
+
+            elif rule["result"] == "destroy": # when a piece is destroyed turn ends and board appends empty 
+                if rule["destroyPiece"]:
+                    # print(f"lazer destroys piece at {(x,y,z)}")
+                    # Immediately destroy the piece on the board
+                    layers[z][y][x] = "(.,N)"
+                    destroyed_positions.append((x, y, z))
+                    break
+                if symbol in piecelib.PHOROAH and rule["end_game"]:
+                    winner = 2 if current_player == 1 else 1
+                    break
+                # Continue laser after destroying non-pharaoh pieces
+                x, y, z = self.movingbeam(x, y, z, direction)
+                continue
+            else:
+                # print("unknown laser result, stopping")
+                break
+
+        # Pieces are already destroyed immediately when hit
+        # Just return the modified layers and winner
+        return layers, winner

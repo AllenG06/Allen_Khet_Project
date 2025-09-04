@@ -1,3 +1,6 @@
+Allen Grootboom 29155258
+khet midterm hand-in
+
 # Khet 3D Project
 
 Welcome to the Khet 3D project for RW144 2025!
