@@ -90,7 +90,7 @@ class MoveValidator:
         (x1, y1, z1), (x2, y2, z2) = currentPosition, FuturePosition
         # Allow diagonal moves (Manhattan distance = 1 or 2 for certain pieces)
         distance = abs(x1 - x2) + abs(y1 - y2) + abs(z1 - z2)
-        return distance == 1 or distance == 2
+        return distance == 0 or distance == 1 or distance == 2
     # checking that a move is only 1 unit in any direction
 
     def validateMove(self, move_str: str, current_player: int):
@@ -234,7 +234,8 @@ class MoveValidator:
                 shift += 1
                 continue
 
-            elif rule["result"] == "destroy": # when a piece is destroyed turn ends and board appends empty 
+            # when a piece is destroyed turn ends and board appends empty
+            elif rule["result"] == "destroy":
                 if rule["destroyPiece"]:
                     # print(f"lazer destroys piece at {(x,y,z)}")
                     # Immediately destroy the piece on the board

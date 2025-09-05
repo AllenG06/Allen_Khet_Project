@@ -38,7 +38,7 @@ def parse_config(file_path: Path, out_path: Path) -> bool:
     try:
         lines = file_path.read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
-        write_error(out_path, f"config file {file_path} not found")
+        write_error(out_path, f"config file '{file_path}' not found")
         return False
 
     if not lines or not re.fullmatch(r"\s*\d+\s*,\s*\d+\s*,\s*\d+\s*", lines[0]):
@@ -235,7 +235,7 @@ def run_game(file_path: Path):
 
     if not file_path.exists():
         write_error(Path("out/noConfig.out"),
-                    f"config file {file_path} not found")
+                    f"config file '{file_path}' not found")
         return
 
     out_path = Path(f"out/{file_path.name.replace('.txt', '.out')}")
