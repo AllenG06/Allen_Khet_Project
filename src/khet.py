@@ -180,14 +180,33 @@ def append_board_state(out_path: Path, layers, K):
                 out_file.write("\n")
 
 
-def apply_move(move_str: str, current_player: int, layers, n, m, K):
-    """applied a validated move to the layers and return the
-        updated layers
+def serialize_layers(layers) -> str:
+    lines = []
+    for layer in layers:
+        for row in layer:
+            lines.append(" ".join(row))
+    return "\n".join(lines)
 
-    Args:
-        move_str (str): _description_
-        current_Player (int): _description_
-    """
+
+class DrawDetector:
+
+    def __init__(self, enabled: bool):
+        self.enabled = enabled
+        self.occ: dict[str, list[int]] = {}
+
+    def recording(self, state_key: str, index: int):
+        if not self.enabled:
+            return None
+        L = self.occ.setdefault(state_key, [])
+        L.append(index)
+        if len(L) == 3:
+            i, j, k = L[0], L[1], L[2]
+            return (i, j, k)
+        return None
+
+
+def apply_move(move_str: str, current_player: int, layers, n, m, K):
+
     layers = [[row[:] for row in layer] for layer in layers]
     mv = MoveValidator.Move_RE.fullmatch(move_str)
     if not mv:
@@ -231,11 +250,11 @@ def apply_move(move_str: str, current_player: int, layers, n, m, K):
     return layers, winner
 
 
-def run_game(file_path: Path):
+def run_game(file_path: Path, draw_detection: bool):
 
     if not file_path.exists():
         write_error(Path("out/noConfig.out"),
-                    f"config file '{file_path}' not found")
+                    f"Config file '{file_path}' not found")
         return
 
     out_path = Path(f"out/{file_path.name.replace('.txt', '.out')}")
@@ -264,6 +283,11 @@ def run_game(file_path: Path):
             index_line += 1
 
     write_board_state(out_path, layers, K)
+    game_state_index = 0
+    draw_detector = DrawDetector(enabled=draw_detection)
+    initial_key = serialize_layers(layers)
+    _ = draw_detector.recording(initial_key, game_state_index)
+
     with out_path.open(mode="a", encoding='utf-8') as out_file:
         out_file.write("\n")
 
@@ -305,10 +329,21 @@ def run_game(file_path: Path):
         with out_path.open(mode="a", encoding='utf-8') as out_file:
             out_file.write("\n")
 
+        game_state_index += 1
+        state_key = serialize_layers(layers)
+        triple = draw_detector.recording(state_key, game_state_index)
+        if triple is not None:
+            i, j, k = triple
+            with out_path.open(mode="a", encoding='utf-8') as out_file:
+                out_file.write(
+                    f"Game ended in draw due to repetition of game state {i}, {j}, {k}\n")
+                break
+
         if winner is not None:
             with out_path.open(mode="a", encoding='utf-8') as out_file:
                 out_file.write(f"Player {winner} won\n")
                 break
+
         # switch player after a successful, applied move
         current_player = 2 if current_player == 1 else 1
 
@@ -318,10 +353,12 @@ def run_game(file_path: Path):
 def main():
     parser = argparse.ArgumentParser(description="Check configuration file.")
     parser.add_argument("config_file", help="Path to the configuration file")
+    parser.add_argument("--draw-detection",
+                        action="store_true", help="Enable draw detection")
     args = parser.parse_args()
 
     file_path = Path(args.config_file)
-    run_game(file_path)
+    run_game(file_path, draw_detection=args.draw_detection)
 
 
 if __name__ == "__main__":

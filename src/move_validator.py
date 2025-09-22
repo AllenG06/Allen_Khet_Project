@@ -95,9 +95,17 @@ class MoveValidator:
 
     def validateMove(self, move_str: str, current_player: int):
         # regular expression with all possible moves thus if not there, it is illegl
-        m = self.Move_RE.fullmatch(move_str)
+        m = self.Move_RE.fullmatch(move_str.strip())
         if not m:
             return False,  "Move does not conform to expected pattern"
+
+        # if m.group("M"):
+        #     Fx_group = m.group("Fx")
+        #     if Fx.group is None:
+        #         return False, "Move does not conform to expecterd pattern"
+        #     Fx = int(Fx_group)
+
+        # sx = int(m.group("sx")) if m.group("sx") else 0
 
         if move_str == "q":
             # True represent that this move is legal (quits the game)
@@ -128,6 +136,9 @@ class MoveValidator:
 
         rotation = m.group("rotation")
         if rotation in ("C", "A"):
+            return True, None
+
+        if m.group("M") is None:
             return True, None
 
         # Creating the destination position(d) and all errors that must be triggered if an incorrect move is made
@@ -243,7 +254,10 @@ class MoveValidator:
                     destroyed_positions.append((x, y, z))
                     break
                 if symbol in piecelib.PHOROAH and rule["end_game"]:
-                    winner = 2 if current_player == 1 else 1
+                    if owner == "A":
+                        winner = 2
+                    else:
+                        winner = 1
                     break
                 # Continue laser after destroying non-pharaoh pieces
                 x, y, z = self.movingbeam(x, y, z, direction)

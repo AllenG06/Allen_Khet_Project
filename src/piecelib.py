@@ -110,7 +110,7 @@ for sym, meta in MIRRORS_UP.items():
             LAZER_CHECKS[(sym, d)] = FirstCheck(
                 "reflect", directionOut=exitdirection)
         else:
-            LAZER_CHECKS[(sym, d)] = FirstCheck("destroy", destroyPiece=True)
+            LAZER_CHECKS[(sym, d)] = FirstCheck("destroy", destroyPiece=False)
 
 for sym, meta in MIRROR_DOWN.items():
     mirror_side, exitdirection = meta["mirror_side"], meta["exitdirection"]
@@ -122,7 +122,7 @@ for sym, meta in MIRROR_DOWN.items():
             LAZER_CHECKS[(sym, d)] = FirstCheck(
                 "reflect", directionOut=exitdirection)
         else:
-            LAZER_CHECKS[(sym, d)] = FirstCheck("destroy", destroyPiece=True)
+            LAZER_CHECKS[(sym, d)] = FirstCheck("reflect", destroyPiece=True)
 
 all_symbols = (
     PHOROAH + SPHINX + tuple(ANUBIS_frontside) + tuple(PYRAMID_reflect) +
