@@ -8,7 +8,7 @@ ANUBIS_frontside = {"△": N, "▷": E, "▽": S, "◁": W}
 
 PYRAMID_reflect = {
 
-    # the pyramid reflection directions only in 2 ways
+    # the pyramid reflection directions - each pyramid reflects in 4 ways
 
     "┐": {"S": "W", "W": "S"},
     "└": {"N": "E", "E": "N"},
@@ -62,13 +62,15 @@ for d in Directions:
 for s in SPHINX:
     for d in Directions:
         # sphinx blocks lazer from any direction
-        LAZER_CHECKS[(s, d)] = FirstCheck("block")
+        LAZER_CHECKS[(s, d)] = FirstCheck(
+            "block", destroyPiece=False, end_game=False)
 
 for p in PHOROAH:
     for d in Directions:
         if d == UP:
             # cannot be destroyed from bottom
-            LAZER_CHECKS[(p, d)] = FirstCheck("block")
+            LAZER_CHECKS[(p, d)] = FirstCheck(
+                "block", destroyPiece=False, end_game=False)
         else:
             # FirstCheck(end_game=True)
             LAZER_CHECKS[(p, d)] = FirstCheck(
@@ -77,7 +79,8 @@ for p in PHOROAH:
 for sym, front in ANUBIS_frontside.items():
     for d in Directions:
         if d == UP or d == front:
-            LAZER_CHECKS[(sym, d)] = FirstCheck("block")
+            LAZER_CHECKS[(sym, d)] = FirstCheck(
+                "block", destroyPiece=False, end_game=False)
         else:
             LAZER_CHECKS[(sym, d)] = FirstCheck(
                 "destroy", directionOut=None, destroyPiece=True, end_game=False)
@@ -105,24 +108,42 @@ for sym, meta in MIRRORS_UP.items():
     for d in Directions:
         if d == OPPOSITE[mirror_side]:
             LAZER_CHECKS[(sym, d)] = FirstCheck(
-                "reflect", directionOut=exitdirection)
+                "reflect", directionOut=exitdirection, destroyPiece=False, end_game=False)
         elif d == DOWN:
             LAZER_CHECKS[(sym, d)] = FirstCheck(
-                "reflect", directionOut=exitdirection)
+                "reflect", directionOut=exitdirection, destroyPiece=False, end_game=False)
+        elif d == UP and sym == "⬆":
+            # ⬆ moves laser UP when hit from above
+            LAZER_CHECKS[(sym, d)] = FirstCheck(
+                "reflect", directionOut=UP, destroyPiece=False, end_game=False)
+        elif d == UP and sym == "⬇":
+            # ⬇ moves laser DOWN when hit from above
+            LAZER_CHECKS[(sym, d)] = FirstCheck(
+                "reflect", directionOut=DOWN, destroyPiece=False, end_game=False)
         else:
-            LAZER_CHECKS[(sym, d)] = FirstCheck("destroy", destroyPiece=False)
+            LAZER_CHECKS[(sym, d)] = FirstCheck(
+                "destroy", destroyPiece=True, end_game=False)
 
 for sym, meta in MIRROR_DOWN.items():
     mirror_side, exitdirection = meta["mirror_side"], meta["exitdirection"]
     for d in Directions:
         if d == OPPOSITE[mirror_side]:
             LAZER_CHECKS[(sym, d)] = FirstCheck(
-                "reflect", directionOut=exitdirection)
+                "reflect", directionOut=exitdirection, destroyPiece=False, end_game=False)
         elif d == UP:
             LAZER_CHECKS[(sym, d)] = FirstCheck(
-                "reflect", directionOut=exitdirection)
+                "reflect", directionOut=exitdirection, destroyPiece=False, end_game=False)
+        elif d == DOWN and sym == "⇩":
+            # ⇩ moves laser UP when hit from below (DOWN direction)
+            LAZER_CHECKS[(sym, d)] = FirstCheck(
+                "reflect", directionOut=UP, destroyPiece=False, end_game=False)
+        elif d == DOWN and sym == "⇧":
+            # ⇧ moves laser DOWN when hit from below
+            LAZER_CHECKS[(sym, d)] = FirstCheck(
+                "reflect", directionOut=DOWN, destroyPiece=False, end_game=False)
         else:
-            LAZER_CHECKS[(sym, d)] = FirstCheck("reflect", destroyPiece=True)
+            LAZER_CHECKS[(sym, d)] = FirstCheck(
+                "destroy", destroyPiece=True, end_game=False)
 
 all_symbols = (
     PHOROAH + SPHINX + tuple(ANUBIS_frontside) + tuple(PYRAMID_reflect) +

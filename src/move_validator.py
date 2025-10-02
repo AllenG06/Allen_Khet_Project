@@ -151,7 +151,7 @@ class MoveValidator:
             return False, f"The move {move_str} destination is out of bounds"
 
         if symbol in self.PHARAOHS and Fz < sz:  # inequality checks that the pharaoh cannot move to a lower layer
-            return False, "Pharaoh cannot be moved to a lower layer"
+            return False, "Pharaoh cannot be moved to lower layer"
 
         if not self.adjacent(CurrentPosition, FuturePosition):
             return False, f"Piece at ({sx},{sy},{sz}) cannot be moved to ({Fx},{Fy},{Fz}), not adjacent"

@@ -250,6 +250,171 @@ def apply_move(move_str: str, current_player: int, layers, n, m, K):
     return layers, winner
 
 
+def total_layers(file_path: Path):
+    lines = file_path.read_text(encoding="utf-8").splitlines()
+    n, m, K = [int(token.strip()) for token in lines[0].split(',')]
+    layers = []
+    index_line = 2
+    for z in range(K):
+        index_line += 1
+        layer = []
+        for y in range(m):
+            row = lines[index_line].strip().split()
+            layer.append(row)
+            index_line += 1
+        layers.append(layer)
+        if z < K - 1:
+            index_line += 1
+    return n, m, K, layers
+
+
+def owned_positions(layers, current_player: int):
+    positions = []
+    expected_owner = "A" if current_player == 1 else "B"
+    K = len(layers)
+    m = len(layers[0]) if K > 0 else 0
+    n = len(layers[0][0]) if m > 0 else 0
+    mv = MoveValidator(n, m, K, layers)
+    for z in range(K):
+        for y in range(m):
+            for x in range(n):
+                sym, owner = mv.decode_cell(layers[z][y][x])
+                if owner == expected_owner and sym != ".":
+                    positions.append((x, y, z))
+    return positions
+
+
+def in_bounds(n: int, m: int, K: int, x: int, y: int, z: int) -> bool:
+    return 0 <= x < n and 0 <= y < m and 0 <= z < K
+
+
+def neighbour_coordinates(n: int, m: int, K: int, x: int, y: int, z: int):
+    # This is an extra check to see if the future move is only one unit away from current cell
+
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            if dx == 0 and dy == 0:
+                continue
+            nx, ny, nz = x + dx, y + dy, z
+            if in_bounds(n, m, K, nx, ny, nz):
+                yield nx, ny, nz
+
+
+def is_legal_moves(n: int, m: int, K: int, layers, current_player: int):
+    # I first validate that a given move is legal before forced win mode
+    validator = MoveValidator(n, m, K, layers)
+    moves = []
+    for (sx, sy, sz) in owned_positions(layers, current_player):
+        source = f"({sx},{sy},{sz})"
+        # only Rotations checker C/A, with and without F
+        for rotation in ("C", "A"):
+            for fire in ("", "F"):
+                move = source + rotation + fire
+                valid, _ = validator.validateMove(move, current_player)
+                if valid:
+                    moves.append(move)
+
+        fire_move = source + "F"
+        valid, _ = validator.validateMove(fire_move, current_player)
+        if valid:
+            moves.append(fire_move)
+
+        # piece move checker
+        for (nx, ny, nz) in neighbour_coordinates(n, m, K, sx, sy, sz):
+            for fire in ("", "F"):
+                move = source + f"M({nx},{ny},{nz})" + fire
+                valid, _ = validator.validateMove(move, current_player)
+                if valid:
+                    moves.append(move)  # switch functions 3333333333333333
+    return moves
+
+
+def forced_win(n: int, m: int, K: int, layers, current_player: int, remaining_moves: int):
+
+    # Current player tries to force win within remaining_moves p lies for player 1 moves
+    if remaining_moves <= 0:
+        return False
+
+    if current_player == 1:
+        moves = is_legal_moves(n, m, K, layers, current_player=1)
+        for player_move in moves:
+            next_layers, winner = apply_move(player_move, 1, layers, n, m, K)
+            if winner == 1:
+                return True  # player 1 wins imediately on first move
+            if winner == 2:
+
+                continue
+            # Now it's player 2s turn, player 1 needs that all replies keep a forced win
+            p2_no_reply = True
+            opponent_moves = is_legal_moves(
+                n, m, K, next_layers, current_player=2)
+            if not opponent_moves:
+                # If opponent has no moves, player 1 can try again with remaining moves -1
+                if forced_win(n, m, K, next_layers, 1, remaining_moves - 1):
+                    return True
+                else:
+                    p2_no_reply = False
+            else:
+                for opp_move in opponent_moves:
+
+                    opp_layers, opp_winner = apply_move(
+                        opp_move, 2, next_layers, n, m, K)
+
+                    if opp_winner == 2:
+                        # player 2 can win, this line is not a forced win
+                        p2_no_reply = False
+                        break
+                    # If player 1 can still force win after this reply, keep checking others
+                    if not forced_win(n, m, K, opp_layers, 1, remaining_moves - 1):
+                        p2_no_reply = False
+                        break
+
+            if p2_no_reply:
+                return True
+
+        return False
+    else:
+
+        moves = is_legal_moves(n, m, K, layers, current_player=2)
+
+        p1_winning_response = False
+
+        for player_move in moves:
+            next_layers, winner = apply_move(player_move, 2, layers, n, m, K)
+            if winner == 2:
+                return False
+            if forced_win(n, m, K, next_layers, 1, remaining_moves):
+                p1_winning_response = True
+            else:
+                p1_winning_response = False
+                break
+        return p1_winning_response
+
+
+def run_forced_win(file_path: Path, max_moves: int):
+    # Prepare output file like normal mode
+    out_path = Path(f"out/{file_path.name.replace('.txt', '.out')}")
+    with open(out_path, 'w', encoding='utf-8') as f:
+        pass
+
+    # Validate config first
+    config_valid = parse_config(file_path, out_path)
+    if not config_valid:
+        return
+
+    n, m, K, layers = total_layers(file_path)
+
+    # Constraints for this mode
+    # K restricted to 1; if not 1, we still attempt but search is tuned for K=1
+    depth = max_moves if max_moves in (1, 2) else 2
+
+    result = forced_win(n, m, K, layers, current_player=1,
+                        remaining_moves=depth)
+
+    with out_path.open(mode="a", encoding='utf-8') as out_file:
+        out_file.write("true\n" if result else "false\n")
+
+
 def run_game(file_path: Path, draw_detection: bool):
 
     if not file_path.exists():
@@ -321,7 +486,7 @@ def run_game(file_path: Path, draw_detection: bool):
             layers, winner = result
         else:
             layers, winner = result, None
-        # apply_move(move, current_player)
+
         with out_path.open(mode="a", encoding='utf-8') as out_file:
             out_file.write(
                 f"Player {current_player} performed the move {move}\n")
@@ -355,9 +520,17 @@ def main():
     parser.add_argument("config_file", help="Path to the configuration file")
     parser.add_argument("--draw-detection",
                         action="store_true", help="Enable draw detection")
+    parser.add_argument("--win-detection",
+                        type=int,
+                        default=None,
+                        help="Enable forced win detection with max moves for player 1 (1 or 2)")
+
     args = parser.parse_args()
 
     file_path = Path(args.config_file)
+    if args.win_detection is not None:
+        run_forced_win(file_path, max_moves=args.win_detection)
+        return
     run_game(file_path, draw_detection=args.draw_detection)
 
 
