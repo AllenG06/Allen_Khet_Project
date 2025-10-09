@@ -106,20 +106,15 @@ for sym, refl in SCARAB_reflect.items():
 for sym, meta in MIRRORS_UP.items():
     mirror_side, exitdirection = meta["mirror_side"], meta["exitdirection"]
     for d in Directions:
-        if d == OPPOSITE[mirror_side]:
-            LAZER_CHECKS[(sym, d)] = FirstCheck(
-                "reflect", directionOut=exitdirection, destroyPiece=False, end_game=False)
-        elif d == DOWN:
-            LAZER_CHECKS[(sym, d)] = FirstCheck(
-                "reflect", directionOut=exitdirection, destroyPiece=False, end_game=False)
-        elif d == UP and sym == "⬆":
-            # ⬆ moves laser UP when hit from above
+        # Hitting the mirrored side on same layer reflects UP
+        if d == mirror_side:
             LAZER_CHECKS[(sym, d)] = FirstCheck(
                 "reflect", directionOut=UP, destroyPiece=False, end_game=False)
-        elif d == UP and sym == "⬇":
-            # ⬇ moves laser DOWN when hit from above
+        # Hitting from above (incoming UP, i.e., beam moving DOWN) exits horizontally
+        elif d == UP:
             LAZER_CHECKS[(sym, d)] = FirstCheck(
-                "reflect", directionOut=DOWN, destroyPiece=False, end_game=False)
+                "reflect", directionOut=exitdirection, destroyPiece=False, end_game=False)
+        # All other sides are non-mirrored -> destroyed
         else:
             LAZER_CHECKS[(sym, d)] = FirstCheck(
                 "destroy", destroyPiece=True, end_game=False)
@@ -127,20 +122,15 @@ for sym, meta in MIRRORS_UP.items():
 for sym, meta in MIRROR_DOWN.items():
     mirror_side, exitdirection = meta["mirror_side"], meta["exitdirection"]
     for d in Directions:
-        if d == OPPOSITE[mirror_side]:
-            LAZER_CHECKS[(sym, d)] = FirstCheck(
-                "reflect", directionOut=exitdirection, destroyPiece=False, end_game=False)
-        elif d == UP:
-            LAZER_CHECKS[(sym, d)] = FirstCheck(
-                "reflect", directionOut=exitdirection, destroyPiece=False, end_game=False)
-        elif d == DOWN and sym == "⇩":
-            # ⇩ moves laser UP when hit from below (DOWN direction)
-            LAZER_CHECKS[(sym, d)] = FirstCheck(
-                "reflect", directionOut=UP, destroyPiece=False, end_game=False)
-        elif d == DOWN and sym == "⇧":
-            # ⇧ moves laser DOWN when hit from below
+        # Hitting the mirrored side on same layer reflects DOWN
+        if d == mirror_side:
             LAZER_CHECKS[(sym, d)] = FirstCheck(
                 "reflect", directionOut=DOWN, destroyPiece=False, end_game=False)
+        # Hitting from below (incoming DOWN, i.e., beam moving UP) exits horizontally
+        elif d == DOWN:
+            LAZER_CHECKS[(sym, d)] = FirstCheck(
+                "reflect", directionOut=exitdirection, destroyPiece=False, end_game=False)
+        # All other sides are non-mirrored -> destroyed
         else:
             LAZER_CHECKS[(sym, d)] = FirstCheck(
                 "destroy", destroyPiece=True, end_game=False)

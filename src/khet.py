@@ -11,7 +11,7 @@ out_path = Path("out/output.out")
 
 # helper function allowing me to write all errors into out_path file
 def write_error(out_path: Path, message: str):
-    """ 
+    """
 
     Args:
         out_path (Path): _description_
@@ -79,7 +79,10 @@ def parse_config(file_path: Path, out_path: Path) -> bool:
 
     if trueLineCount != expectedLineCount:
         write_error(
-            out_path, f"Expected {expectedLineCount} lines according to given dimensions in the configuration file, got {trueLineCount}")
+            out_path,
+            f"Expected {expectedLineCount} lines according "
+            "to given dimensions in the configuration file, got {trueLineCount}"
+        )
         return False
 
     error = validate_layers(lines, n, m, K)
@@ -118,7 +121,8 @@ def validate_layers(lines, n, m, K) -> str:
             row_line = lines[index_line].strip()
             cells = row_line.split()
 
-            if len(cells) != n:             # This is to check that the row has exactly n columns
+            if len(cells) != n:
+                # This is to check that the row has exactly n columns
                 return f"Invalid row format at layer {z}, row {y}"
 
             for cell in cells:
@@ -325,7 +329,7 @@ def is_legal_moves(n: int, m: int, K: int, layers, current_player: int):
                 move = source + f"M({nx},{ny},{nz})" + fire
                 valid, _ = validator.validateMove(move, current_player)
                 if valid:
-                    moves.append(move)  # switch functions 3333333333333333
+                    moves.append(move) 
     return moves
 
 
