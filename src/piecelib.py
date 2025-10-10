@@ -43,7 +43,9 @@ MIRROR_DOWN = {
 
 
 def FirstCheck(result, directionOut=None, destroyPiece=False, end_game=False):
-    # this is the primary check for each cell, what happens and if the game ends
+    """
+    this is the primary check for each cell, what happens and if the game ends
+    """
     return {
         "result": result,  # first argument is what happens eg if piece blocks lazer fire
         "directionOut": directionOut,

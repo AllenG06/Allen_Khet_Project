@@ -5,7 +5,7 @@ from pathlib import Path
 import piecelib
 
 coord = Tuple[int, int, int]
-'#This makes the coodinates un changable '
+# This makes the  source coodinates unchangable
 
 
 class MoveValidator:
@@ -15,13 +15,9 @@ class MoveValidator:
                          r'(?P<Fx>\d{1,2}),(?P<Fy>\d{1,2}),(?P<Fz>\d{1,2})\)))?'
                          r'(?P<fire>F)?$|^q$'
                          )
-# spaced the regular expression in this way to make sure pep8 line checker >80
-    # (from project specs) this establishes the move checker using regular expression
-    # formatting however i edited the expression with my own variables'
+    # (from project specs) this establishes the move checker using regular expression formatting
     m = Move_RE.match
-    # if not m:
-    #     raise ValueError(f"invalid format2223")
-    # I set the symbol names in caps so that they cannot be changed later by accident
+
     SCARABS = {"╃", "╄", "╅", "╆"}
     PHARAOHS = {"♚", "♔"}
     PYRAMIDS = {"┌", "┐", "└", "┘"}
@@ -45,7 +41,6 @@ class MoveValidator:
 
     AntiCW = {a: b for b, a in ClockWise.items()}
 
-    # initalize the constructor which will be used is this entire class
     def __init__(self, n: int, m: int, K: int, layers):
         self.n = n
         self.m = m
@@ -56,7 +51,7 @@ class MoveValidator:
     def decode_cell(self, cell: str):
         # print(cell)
         inner = cell[1:-1]
-        # decripts cell properly separating symbol and owner with the ', '
+        # decripts the cell properly separating symbol and owner with the ', '
         parts = inner.split(",")
         symbol, owner = parts[0], parts[1]
         return symbol, owner
@@ -72,7 +67,6 @@ class MoveValidator:
     # Validates if a cell is owned by player 1(A), player 2 (B) or neither (N)
 
     def get_cell(self, x, y, z) -> str:
-        # print(layers[z][y][x])
         # we map this from z to x as it is the natural order from outer to inner layer
         return self.layers[z][y][x]
 
@@ -88,24 +82,15 @@ class MoveValidator:
 
     def adjacent(self, currentPosition: coord, FuturePosition: coord) -> bool:
         (x1, y1, z1), (x2, y2, z2) = currentPosition, FuturePosition
-        # Allow diagonal moves (Manhattan distance = 1 or 2 for certain pieces)
         distance = abs(x1 - x2) + abs(y1 - y2) + abs(z1 - z2)
         return distance == 0 or distance == 1 or distance == 2
     # checking that a move is only 1 unit in any direction
 
     def validateMove(self, move_str: str, current_player: int):
-        # regular expression with all possible moves thus if not there, it is illegl
+        # regular expression with all possible moves thus if not there, it is illegal
         m = self.Move_RE.fullmatch(move_str.strip())
         if not m:
             return False,  "Move does not conform to expected pattern"
-
-        # if m.group("M"):
-        #     Fx_group = m.group("Fx")
-        #     if Fx.group is None:
-        #         return False, "Move does not conform to expecterd pattern"
-        #     Fx = int(Fx_group)
-
-        # sx = int(m.group("sx")) if m.group("sx") else 0
 
         if move_str == "q":
             # True represent that this move is legal (quits the game)
@@ -141,7 +126,7 @@ class MoveValidator:
         if m.group("M") is None:
             return True, None
 
-        # Creating the destination position(d) and all errors that must be triggered if an incorrect move is made
+        # Creating the future position(F) and all errors that must be triggered if an incorrect move is made
         Fx = int(m.group("Fx"))
         Fy = int(m.group("Fy"))
         Fz = int(m.group("Fz"))
@@ -150,7 +135,8 @@ class MoveValidator:
         if not self.in_bound(*FuturePosition):
             return False, f"The move {move_str} destination is out of bounds"
 
-        if symbol in self.PHARAOHS and Fz < sz:  # inequality checks that the pharaoh cannot move to a lower layer
+        if symbol in self.PHARAOHS and Fz < sz:
+            # inequality checks that the pharaoh cannot move to a lower layer
             return False, "Pharaoh cannot be moved to lower layer"
 
         if not self.adjacent(CurrentPosition, FuturePosition):
@@ -165,9 +151,8 @@ class MoveValidator:
             return False, f"Piece at ({sx},{sy},{sz}) cannot be moved to ({Fx},{Fy},{Fz}), invalid scarab swap"
 
         return False, f"Piece at ({sx},{sy},{sz}) cannot be moved to ({Fx},{Fy},{Fz}), destination is already occupied"
-    # to run the code marking_script.py --batch x.src/ test...... (what tests to run)
 
-    # function increments beam to move in the direction based on NEWS
+    # function increments beam to move in the direction based on "N E W S" direction system
     def movingbeam(self, x, y, z, direction):
         if direction == "N":
             return x, y - 1, z
@@ -184,8 +169,8 @@ class MoveValidator:
         else:
             raise ValueError(f"Invalid Direction {direction}")
 
-    # i index over each layer and row to find the spinx to know where the laser is emitted from
     def spinxPosition(self, layers, current_player):
+        # I index over each layer and row to find the spinx to know where the laser is emitted from
         expected_owner = "A" if current_player == 1 else "B"
         for z, layer in enumerate(layers):
             for y, row in enumerate(layer):
@@ -229,10 +214,11 @@ class MoveValidator:
 
             if rule["result"] == "pass":
                 x, y, z = self.movingbeam(x, y, z, direction)
-                shift += 1  # this increments the board by one hence moving to the next cell
+                shift += 1
+                # this increments the board by one hence moving to the next cell
                 continue
 
-            # piece nullifies lazer eg anubis from front, doesnt get destroyed
+            # piece stops lazer eg anubis from front, doesnt get destroyed
             elif rule["result"] == "block":
                 # print(f"lazer blocked")
                 break
@@ -249,6 +235,7 @@ class MoveValidator:
             elif rule["result"] == "destroy":
                 if rule["destroyPiece"]:
                     # print(f"lazer destroys piece at {(x,y,z)}")
+
                     # Immediately destroy the piece on the board
                     layers[z][y][x] = "(.,N)"
                     destroyed_positions.append((x, y, z))
