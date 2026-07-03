@@ -1,90 +1,115 @@
-Allen Grootboom 29155258
-khet midterm hand-in
+# Khet 3D – Command Line Strategy Game
 
-# Khet 3D Project
+A command-line implementation of the classic **Khet** board game, developed in Python as part of the RW144 Computer Science course at Stellenbosch University.
 
-Welcome to the Khet 3D project for RW144 2025!
+This project recreates the strategic laser-and-mirror gameplay of Khet while extending it into a **three-dimensional playing environment**, requiring complex movement logic, laser propagation, and game state management.
+
+---
 
 ## Project Overview
-You'll be implementing a 3D strategic game where players use mirrors to direct lasers across multiple board layers to eliminate opponent pieces. This is a command-line based adaptation of the classic board game Khet with exciting vertical laser propagation mechanics.
 
-## Getting Started
+Players take turns moving and rotating pieces to redirect a laser through a multi-layer board. The objective is to strategically manipulate mirrors and other game pieces so that your laser destroys your opponent's Pharaoh while protecting your own.
 
-### 1. Clone Your Repository
+The game was designed as a software engineering project with an emphasis on clean program structure, object-oriented design, and algorithmic problem solving.
+
+---
+
+## Features
+
+- 3D board representation
+- Turn-based gameplay
+- Laser propagation across multiple board layers
+- Mirror reflection mechanics
+- Piece movement and rotation
+- Command-line user interface
+- Win detection
+- Draw detection
+- Configuration-based game setup
+
+---
+
+## Technologies Used
+
+- Python
+- Object-Oriented Programming
+- Git
+- Command Line Interface (CLI)
+
+---
+
+## Project Structure
+
+```
+src/
+│── khet.py          # Main entry point
+│── ...              # Supporting classes
+
+out/                 # Output files
+tests/               # Test cases
+```
+
+---
+
+## Running the Project
+
+Clone the repository:
+
 ```bash
-git clone <your-repo-url>
-cd <your-repo-name>
+git clone https://github.com/AllenG06/Allen_Khet_Project.git
 ```
 
-### 2. Project Structure
-**DO NOT MODIFY THIS FOLDER STRUCTURE** - the marking system depends on it:
+Navigate into the project:
 
-```
-<your-repo-name>
-├── .gitignore                  # Git ignore rules (explained below)
-├── README.md                   # This file, replace the content with your own
-├── src/
-│   ├── khet.py                 # Your main program starts here
-│   └── custom classes you write...
-│
-├── out/                        # Output files go here
-├── tests/                      # Test files go here
-└── stdlib-python/              # Textbook standard libraries
-```
-
-### 3. Download Test Files
-- Download test folders (e.g., `soft2/`, `soft3/`, etc.) from STEMLearn
-- Place them in the `./tests/public/` directory
-- **DO NOT** commit these test files
-
-### 4. Implementation Starting Point
-- Start coding in `./src/khet.py` - this is your main program entry point
-- Add your custom classes as separate files in the `src/` directory
-- The marking script will execute: `python3 ./src/khet.py <config_file>`
-
-## Running your project
-
-### Your program must be able to be executed with the following commands:
 ```bash
-# Standard mode
-python3 ./src/khet.py <path_to_config_file>
-
-# With draw detection
-python3 ./src/khet.py <path_to_config_file> --draw-detection
-
-# Forced win mode
-python3 ./src/khet.py <path_to_config_file> --win-detection <depth>
+cd Allen_Khet_Project
 ```
 
-### Run Test Suite (after downloading from STEMLearn)
+Run the game:
+
 ```bash
-# Download marking_script.py from STEMLearn first AND place it in the root directory of the project (do not commit it)
-python3 marking_script.py --batch ./src ./tests/public/<handin>/<handin>.json
+python src/khet.py <configuration_file>
 ```
 
-Example:
+Optional modes:
+
 ```bash
-python3 marking_script.py --batch ./src ./tests/public/soft2/soft2.json
+python src/khet.py <configuration_file> --draw-detection
 ```
 
-## About .gitignore
-The `.gitignore` file tells Git which files to ignore when committing:
-- `out/` - Your output files (don't commit these)
-- `tests/` - Test files from STEMLearn (don't commit these)
-- `__pycache__/` - Python cache files
-- `*.pyc` - Compiled Python files
-- etc...
+```bash
+python src/khet.py <configuration_file> --win-detection <depth>
+```
 
-This keeps your repository clean and prevents conflicts.
+---
 
-## Replace This README
-Once you understand the setup, **replace this README.md contents** with your own project documentation.
+## What I Learned
 
-## Additional Resources
-- Full project specification can be found on STEMLearn
-- Test examples and expected outputs available on STEMLearn
+This project significantly strengthened my understanding of:
 
-**Good luck!**\
-\
-\
-*Author of README: Z von Ludwig*
+- Object-Oriented Programming
+- Designing larger multi-file Python applications
+- Breaking complex problems into manageable components
+- Algorithm design and implementation
+- Git version control
+- Debugging large codebases
+- Managing game state and object interactions
+
+---
+
+## Future Improvements
+
+If I continue developing this project, I would like to add:
+
+- Graphical user interface (GUI)
+- Improved game visualisation
+- Artificial intelligence opponent
+- Save/load functionality
+- Online multiplayer support
+
+---
+
+## Author
+
+**Allen Grootboom**
+
+First-Year BDatSci Student | Stellenbosch University
